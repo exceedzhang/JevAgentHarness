@@ -40,6 +40,19 @@ model_list:
     max_input_tokens: 262144 # advertised by the server's /v1/models
     max_output_tokens: 262144
 
+# Router reliability: the jah-auto (complexity_router) group trips litellm's context-window
+# compaction guard before the strong tier's 1M window is actually reachable. On a
+# context-window-exceeded (or any) failure of jah-auto, fall back to the strong tier instead
+# of failing the whole request. Per-group mapping (exact-match key) so it applies ONLY to
+# jah-auto, not to the jah-strong / jah-fast tier groups themselves.
+router_settings:
+  fallbacks:
+    - jah-auto:
+      - jah-strong
+  context_window_fallbacks:
+    - jah-auto:
+      - jah-strong
+
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY  # generated at startup if unset (see docker/jah_entrypoint.sh)
 
